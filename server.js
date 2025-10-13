@@ -19,7 +19,7 @@ const PORT = process.env.PORT || 5000;
 // Middleware
 app.use(cors({
 
-  origin:"http://localhost:5173/", // Allow requests from this origin
+  origin:"http://localhost:5173", // Allow requests from this origin
   methods: ["GET", "POST", "PUT", "DELETE"], // Allow these HTTP methods,
   allowedHeaders:["Content-Type","Authorization","Cache-Control","Expires","Pragma"], // Allow these headers
   credentials:true // Allow cookies to be sent with requests
