@@ -61,7 +61,7 @@ const loginUser = async (req, res) => {
 
   try {
     const user = await User.findOne({ email });
-    console.log("user",user)
+    console.log("user", user);
 
     if (!user) {
       return res
@@ -107,6 +107,38 @@ const loginUser = async (req, res) => {
 
 //logout
 
+const logoutUser = (req, res) => {
+  res
+    .clearCookie("token")
+    .json({ message: "Logged Out Successfully", success: true });
+};
+
 //auth-middlreware
 
-module.exports = { registerUser, loginUser };
+const authMiddleware = async (req, res, next) => {
+  const token = req.cookies.token;
+  console.log("token", token);
+
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      message: "Unauthorized User!",
+    });
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    console.log("decoded", decoded);
+
+    req.user = decoded;
+    next();
+  } catch (error) {
+    res.status(401).json({
+      success: false,
+      message: "Unauthorised user!",
+    });
+  }
+};
+
+module.exports = { registerUser, loginUser, logoutUser,authMiddleware };
