@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../../models/User");
+require("dotenv").config();
 
 // register
 
@@ -9,6 +10,11 @@ const registerUser = async (req, res) => {
   console.log("req.body", req.body);
 
   try {
+    const checkUser = await User.findOne({ email });
+
+    if (checkUser) {
+      return res.json({ message: "User already exists", success: false });
+    }
     const hashPassword = await bcrypt.hash(password, 12);
     const newUser = new User({
       userName,
@@ -40,16 +46,59 @@ const registerUser = async (req, res) => {
       });
     }
 
-    res.status(500).json({ message: "Some Error Occurred", success: false });
+    // 🧠 Handle validation or other runtime errors
+    res.status(500).json({
+      success: false,
+      message: error.message || "Something went wrong on the server",
+    });
   }
 };
 
 // login
 
-const login = async (req, res) => {
+const loginUser = async (req, res) => {
   const { email, password } = req.body;
 
   try {
+    const user = await User.findOne({ email });
+    console.log("user",user)
+
+    if (!user) {
+      return res
+        .status(404)
+        .json({ message: "User not found", success: false });
+    }
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res
+        .status(401)
+        .json({ message: "Invalid credentials", success: false });
+    }
+
+    const token = jwt.sign(
+      {
+        id: user._id,
+        role: user.role,
+        email: user.email,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "60m" }
+    );
+    res
+      .cookie("token", token, {
+        httpOnly: true,
+        secure: false,
+      })
+      .status(200)
+      .json({
+        success: true,
+        message: "SuccessFully Logged In",
+        user: {
+          email: user.email,
+          role: user.role,
+          id: user._id,
+        },
+      });
   } catch (error) {
     console.log(error);
     res.status(500).json({ message: "Some Error Occurred", success: false });
@@ -60,4 +109,4 @@ const login = async (req, res) => {
 
 //auth-middlreware
 
-module.exports = { registerUser };
+module.exports = { registerUser, loginUser };
